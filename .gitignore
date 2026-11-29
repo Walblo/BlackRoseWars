@@ -3,6 +3,7 @@
 *.jpg
 *.jpeg
 *.webp
+!/card-images/*.webp
 *.gif
 *.svg
 .env*

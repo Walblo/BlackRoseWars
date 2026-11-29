@@ -150,7 +150,7 @@ function preview(spell) {
   }
   image.addEventListener('error', () => {
     image.hidden = true;
-    imageStatus.textContent = 'This image could not be opened. Choose a different file.';
+    imageStatus.textContent = 'The card image could not be loaded.';
   });
   picker.addEventListener('change', () => {
     const file = picker.files[0];
@@ -163,7 +163,14 @@ function preview(spell) {
   });
   const file = localImages.get(spell.spell_id);
   if (file) showImage(file);
-  else imageStatus.textContent = 'Choose a local image to display it with the card.';
+  else if (/^spell-\d{3}-\d{2}$/.test(spell.spell_id)) {
+    const scan = spell.spell_id.slice(6);
+    image.src = document.querySelector('meta[name="local-card-library"]')
+      ? './local-cards/' + scan + '.png'
+      : './card-images/' + scan + '.webp';
+    image.hidden = false;
+  }
+  else imageStatus.textContent = 'No scan is available for this spell.';
   if (spell.review_notes) box.append(make('p', spell.review_notes, 'hint'));
   box.append(make('p', 'Spell ID · ' + spell.spell_id, 'hint'));
   if (spell.source_filename) box.append(make('p', spell.source_filename + (spell.source_page ? ' · page ' + spell.source_page : ''), 'hint'));
