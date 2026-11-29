@@ -233,11 +233,13 @@ async function start() {
   for (const mage of mages) get('mage').add(new Option(mage.mage_name, mage.mage_id));
 
   const textRenderer = DataTable.render.text();
+  // Keep the headings and data in the same asset across deployments.
+  get('spell-table').replaceChildren();
   table = new DataTable('#spell-table', {
     pageLength: 10, order: [[1, 'asc']],
     language: { search: 'Search cards', emptyTable: 'No spells in this pool' },
     columns: [
-      { data: null, orderable: false, searchable: false, render: (_, type, spell) => {
+      { title: 'Odds', data: null, orderable: false, searchable: false, render: (_, type, spell) => {
         if (type !== 'display') return '';
         const input = make('input');
         input.type = 'checkbox'; input.checked = targetIds.has(spell.spell_id);
@@ -248,17 +250,18 @@ async function start() {
         });
         return input;
       }},
-      { data: 'title', render: (title, type, spell) => {
+      { title: 'Spell', data: 'title', render: (title, type, spell) => {
         if (type !== 'display') return title;
         const button = make('button', title, 'card-link');
         button.type = 'button';
         button.addEventListener('click', () => preview(spell));
         return button;
       }},
-      ...['school','expansion','types','elements'].map(data => ({ data, render: textRenderer })),
-      panelColumn(effect => String(effect.damage ?? '—'), true),
-      panelColumn(targeting),
-      { data: 'copies', render: (value, type) => type === 'display' ? value ?? '—' : value ?? -1 }
+      ...Object.entries({ school: 'School / deck', expansion: 'Expansion', types: 'Type', elements: 'Element' })
+        .map(([data, title]) => ({ title, data, render: textRenderer })),
+      { title: 'Base damage', ...panelColumn(effect => String(effect.damage ?? '—'), true) },
+      { title: 'Targeting', ...panelColumn(targeting) },
+      { title: 'Copies', data: 'copies', render: (value, type) => type === 'display' ? value ?? '—' : value ?? -1 }
     ]
   });
   table.on('draw', () => {
