@@ -8,12 +8,12 @@ Run `python -m http.server 8000` in this directory, then open `http://localhost:
 
 ## Filter the catalog
 
-Choose school decks, the Personal Spells deck, or the Forgotten Spells deck. Selecting a character limits results to that character?s linked spells. Expansion filters apply to all decks. Damage, element, target, and type filters must all match the same effect panel. Previews display both panels.
+Choose school decks, the Personal Spells deck, or the Forgotten Spells deck. Selecting a character limits results to that character?s linked spells. Expansion filters apply to all decks. Damage, element, target, and type filters must all match the same effect panel. Use Flip card in the preview to switch effect panels.
 
 Charts and statistics reflect the structured filters. The table search narrows table results independently.
 
 Mean base damage uses the available numeric effect values. The sample size appears beside the mean. Spell previews render effect summaries and available card metadata. Source PDF names in the CSVs are provenance references. Supplemental records may contain blanks where the source leaves fields unresolved.
 
-The Local card images picker can display your own PNG, JPEG or WebP files in previews. Name them by spell ID (such as `spell-004-01.png`) or by the original extraction crop ID (such as `004-01.png`). The files are read in memory from your browser and are never sent to the site.
+Choose an image directly in a preview or use the Local card images picker to load PNG, JPEG or WebP files in bulk. Flip card rotates a straight/reverse scan and switches the effect panel. Name them by spell ID (such as `spell-004-01.png`) or by the original extraction crop ID (such as `004-01.png`). The files are read in memory from your browser and are never sent to the site.
 
 This is an unofficial fan project. The deployed CSVs omit OCR scratch fields, source crop coordinates, and school descriptions. No source PDFs or card artwork are included.

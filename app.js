@@ -10,6 +10,7 @@ const make = (tag, value, className) => {
 const chosen = id => new Set([...get(id).querySelectorAll('input:checked')].map(input => input.value));
 const effectFilters = ['damage', 'element', 'target', 'type'];
 const localImages = new Map();
+const cardImageTypes = ['image/png', 'image/jpeg', 'image/webp'];
 let previewImageUrl;
 const integer = new Intl.NumberFormat();
 const charts = { responsive: true, displayModeBar: false };
@@ -95,18 +96,27 @@ function preview(spell) {
   get('preview-title').textContent = spell.title;
   const box = get('preview-body');
   box.replaceChildren(make('p', [spell.deck, spell.expansion, spell.copies === null ? 'Copies unknown' : spell.copies + ' copies'].join(' · '), 'hint'));
-  const file = localImages.get(spell.spell_id);
-  if (file) {
-    const image = make('img', undefined, 'local-card-image');
-    previewImageUrl = URL.createObjectURL(file);
-    image.src = previewImageUrl;
-    image.alt = spell.title + ' card';
-    box.append(image);
-  }
+  const controls = make('div', undefined, 'preview-controls');
+  const flip = make('button', 'Flip card', 'secondary');
+  flip.type = 'button';
+  const picker = make('input');
+  picker.type = 'file';
+  picker.accept = cardImageTypes.join(',');
+  picker.setAttribute('aria-label', 'Choose an image for ' + spell.title);
+  const imageStatus = make('p', undefined, 'hint');
+  imageStatus.setAttribute('role', 'status');
+  controls.append(flip, picker);
+  box.append(controls, imageStatus);
+  const image = make('img', undefined, 'local-card-image');
+  image.alt = spell.title + ' card';
+  image.hidden = true;
+  box.append(image);
   box.append(make('p', 'Center instability · ' + (spell.instability ?? 'Unknown')));
   const cards = make('div', undefined, 'preview-cards');
+  cards.setAttribute('aria-live', 'polite');
   for (const [index, effect] of spell.effects.entries()) {
     const section = make('section', undefined, 'effect');
+    section.hidden = index !== 0;
     const banner = make('div', undefined, 'card-banner');
     const sigil = make('span', index === 0 ? '✦' : '✧');
     sigil.setAttribute('aria-hidden', 'true');
@@ -124,6 +134,36 @@ function preview(spell) {
     cards.append(section);
   }
   box.append(cards);
+  let side = 0;
+  flip.addEventListener('click', () => {
+    cards.children[side].hidden = true;
+    side = 1 - side;
+    cards.children[side].hidden = false;
+    image.classList.toggle('is-flipped', side === 1 && spell.orientation_layout === 'straight_reverse');
+  });
+  function showImage(file) {
+    if (previewImageUrl) URL.revokeObjectURL(previewImageUrl);
+    previewImageUrl = URL.createObjectURL(file);
+    image.src = previewImageUrl;
+    image.hidden = false;
+    imageStatus.textContent = '';
+  }
+  image.addEventListener('error', () => {
+    image.hidden = true;
+    imageStatus.textContent = 'This image could not be opened. Choose a different file.';
+  });
+  picker.addEventListener('change', () => {
+    const file = picker.files[0];
+    if (!file) return;
+    if (cardImageTypes.includes(file.type)) {
+      localImages.set(spell.spell_id, file);
+      showImage(file);
+    } else imageStatus.textContent = 'Choose a PNG, JPEG, or WebP image.';
+    picker.value = '';
+  });
+  const file = localImages.get(spell.spell_id);
+  if (file) showImage(file);
+  else imageStatus.textContent = 'Choose a local image to display it with the card.';
   if (spell.review_notes) box.append(make('p', spell.review_notes, 'hint'));
   box.append(make('p', 'Spell ID · ' + spell.spell_id, 'hint'));
   if (spell.source_filename) box.append(make('p', spell.source_filename + (spell.source_page ? ' · page ' + spell.source_page : ''), 'hint'));
@@ -236,7 +276,7 @@ async function start() {
   });
   get('card-images').addEventListener('change', event => {
     for (const file of event.target.files) {
-      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) continue;
+      if (!cardImageTypes.includes(file.type)) continue;
       const stem = file.name.replace(/\.[^.]+$/, '').toLowerCase();
       const id = stem.startsWith('spell-') ? stem : 'spell-' + stem;
       if (spellById.has(id)) localImages.set(id, file);
