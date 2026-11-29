@@ -100,15 +100,13 @@ function preview(spell) {
   const box = get('preview-body');
   box.replaceChildren(make('p', [spell.deck, spell.expansion, spell.copies === null ? 'Copies unknown' : spell.copies + ' copies'].join(' · '), 'hint'));
   const controls = make('div', undefined, 'preview-controls');
-  const flip = make('button', 'Flip card', 'secondary');
-  flip.type = 'button';
   const picker = make('input');
   picker.type = 'file';
   picker.accept = cardImageTypes.join(',');
   picker.setAttribute('aria-label', 'Choose an image for ' + spell.title);
   const imageStatus = make('p', undefined, 'hint');
   imageStatus.setAttribute('role', 'status');
-  controls.append(flip, picker);
+  controls.append(picker);
   box.append(controls, imageStatus);
   const image = make('img', undefined, 'local-card-image');
   image.alt = spell.title + ' card';
@@ -116,10 +114,8 @@ function preview(spell) {
   box.append(image);
   box.append(make('p', 'Center instability · ' + (spell.instability ?? 'Unknown')));
   const cards = make('div', undefined, 'preview-cards');
-  cards.setAttribute('aria-live', 'polite');
   for (const [index, effect] of spell.effects.entries()) {
     const section = make('section', undefined, 'effect');
-    section.hidden = index !== 0;
     const banner = make('div', undefined, 'card-banner');
     const sigil = make('span', index === 0 ? '✦' : '✧');
     sigil.setAttribute('aria-hidden', 'true');
@@ -137,13 +133,6 @@ function preview(spell) {
     cards.append(section);
   }
   box.append(cards);
-  let side = 0;
-  flip.addEventListener('click', () => {
-    cards.children[side].hidden = true;
-    side = 1 - side;
-    cards.children[side].hidden = false;
-    image.classList.toggle('is-flipped', side === 1 && spell.orientation_layout === 'straight_reverse');
-  });
   function showImage(file) {
     if (previewImageUrl) URL.revokeObjectURL(previewImageUrl);
     previewImageUrl = URL.createObjectURL(file);
