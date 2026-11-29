@@ -11,6 +11,9 @@ const chosen = id => new Set([...get(id).querySelectorAll('input:checked')].map(
 const effectFilters = ['damage', 'element', 'target', 'type'];
 const localImages = new Map();
 const cardImageTypes = ['image/png', 'image/jpeg', 'image/webp'];
+const supplementalScans = new Set([
+  'a-burning-world', 'burning-the-sky', 'cursed-lantern', 'natural-invocation'
+]);
 let previewImageUrl;
 const integer = new Intl.NumberFormat();
 const charts = { responsive: true, displayModeBar: false };
@@ -163,14 +166,16 @@ function preview(spell) {
   });
   const file = localImages.get(spell.spell_id);
   if (file) showImage(file);
-  else if (/^spell-\d{3}-\d{2}$/.test(spell.spell_id)) {
+  else {
     const scan = spell.spell_id.slice(6);
-    image.src = document.querySelector('meta[name="local-card-library"]')
-      ? './local-cards/' + scan + '.png'
-      : './card-images/' + scan + '.webp';
-    image.hidden = false;
+    const numberedScan = /^spell-\d{3}-\d{2}$/.test(spell.spell_id);
+    if (numberedScan || supplementalScans.has(scan)) {
+      image.src = numberedScan && document.querySelector('meta[name="local-card-library"]')
+        ? './local-cards/' + scan + '.png'
+        : './card-images/' + scan + '.webp';
+      image.hidden = false;
+    } else imageStatus.textContent = 'No scan is available for this spell.';
   }
-  else imageStatus.textContent = 'No scan is available for this spell.';
   if (spell.review_notes) box.append(make('p', spell.review_notes, 'hint'));
   box.append(make('p', 'Spell ID · ' + spell.spell_id, 'hint'));
   if (spell.source_filename) box.append(make('p', spell.source_filename + (spell.source_page ? ' · page ' + spell.source_page : ''), 'hint'));
