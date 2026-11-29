@@ -100,18 +100,31 @@ function preview(spell) {
   const box = get('preview-body');
   box.replaceChildren(make('p', [spell.deck, spell.expansion, spell.copies === null ? 'Copies unknown' : spell.copies + ' copies'].join(' · '), 'hint'));
   const controls = make('div', undefined, 'preview-controls');
+  const flip = make('button', 'Flip card', 'secondary');
+  flip.type = 'button';
+  flip.hidden = true;
+  flip.setAttribute('aria-pressed', 'false');
   const picker = make('input');
   picker.type = 'file';
   picker.accept = cardImageTypes.join(',');
   picker.setAttribute('aria-label', 'Choose an image for ' + spell.title);
   const imageStatus = make('p', undefined, 'hint');
   imageStatus.setAttribute('role', 'status');
-  controls.append(picker);
+  controls.append(flip, picker);
   box.append(controls, imageStatus);
   const image = make('img', undefined, 'local-card-image');
   image.alt = spell.title + ' card';
   image.hidden = true;
   box.append(image);
+  flip.addEventListener('click', () => {
+    flip.setAttribute('aria-pressed', String(image.classList.toggle('is-flipped')));
+  });
+  image.addEventListener('load', () => {
+    image.hidden = false;
+    image.classList.remove('is-flipped');
+    flip.setAttribute('aria-pressed', 'false');
+    flip.hidden = false;
+  });
   box.append(make('p', 'Center instability · ' + (spell.instability ?? 'Unknown')));
   const cards = make('div', undefined, 'preview-cards');
   for (const [index, effect] of spell.effects.entries()) {
@@ -142,6 +155,7 @@ function preview(spell) {
   }
   image.addEventListener('error', () => {
     image.hidden = true;
+    flip.hidden = true;
     imageStatus.textContent = 'The card image could not be loaded.';
   });
   picker.addEventListener('change', () => {

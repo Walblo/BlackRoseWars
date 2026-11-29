@@ -13,4 +13,5 @@ main{max-width:1400px;margin:auto;padding:24px}.hero{position:relative;overflow:
 @media(max-width:680px){.workspace,.charts,.content{grid-template-columns:minmax(0,1fr)}}
 
 .effect-filters label{display:block;margin:8px 0 3px}.effect-filters .hint{margin-top:8px}
+.local-card-image.is-flipped{transform:rotate(180deg)}
 .preview-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.preview-controls input{max-width:100%;font-size:.875rem}
