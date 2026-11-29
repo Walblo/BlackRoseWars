@@ -1,4 +1,4 @@
-import { parseCSV, numeric, buildPool, summarize, drawDistribution } from './model.mjs';
+import { parseCSV, numeric, filterSpells, summarize } from './model.mjs?v=4';
 
 const get = id => document.getElementById(id);
 const make = (tag, value, className) => {
@@ -8,11 +8,10 @@ const make = (tag, value, className) => {
   return node;
 };
 const chosen = id => new Set([...get(id).querySelectorAll('input:checked')].map(input => input.value));
-const targetIds = new Set();
+const effectFilters = ['damage', 'element', 'target', 'type'];
 const localImages = new Map();
 let previewImageUrl;
 const integer = new Intl.NumberFormat();
-const percentage = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 4 });
 const charts = { responsive: true, displayModeBar: false };
 const layout = {
   paper_bgcolor: 'transparent', plot_bgcolor: 'transparent',
@@ -95,7 +94,7 @@ function panelColumn(value, numericSort = false) {
 function preview(spell) {
   get('preview-title').textContent = spell.title;
   const box = get('preview-body');
-  box.replaceChildren(make('p', [spell.school, spell.expansion, spell.copies === null ? 'Copies unknown' : spell.copies + ' copies'].join(' · '), 'hint'));
+  box.replaceChildren(make('p', [spell.deck, spell.expansion, spell.copies === null ? 'Copies unknown' : spell.copies + ' copies'].join(' · '), 'hint'));
   const file = localImages.get(spell.spell_id);
   if (file) {
     const image = make('img', undefined, 'local-card-image');
@@ -138,46 +137,16 @@ function plotBars(id, counts, color) {
     marker: { color }, hovertemplate: '%{x}<br>%{y}<extra></extra>'
   }] : [], entries.length ? layout : {
     ...layout, xaxis: { visible: false }, yaxis: { visible: false },
-    annotations: [{ text: 'The pool is empty', showarrow: false, x: .5, y: .5, xref: 'paper', yref: 'paper' }]
-  }, charts);
-}
-
-function refreshOdds() {
-  const { copies, missingCopies } = summarize(pool);
-  const targetCount = pool.reduce((count, spell) => count + (targetIds.has(spell.spell_id) ? spell.copies ?? 0 : 0), 0);
-  const draws = get('draws');
-  const threshold = get('threshold');
-  draws.max = copies;
-  if (Number(draws.value) > copies) draws.value = copies;
-  const prefix = integer.format(targetCount) + ' target copies in ' + integer.format(copies) + ' known copies.';
-  const hidePlot = message => { get('odds').textContent = prefix + ' ' + message; Plotly.purge(get('odds-chart')); get('odds-chart').hidden = true; };
-  if (missingCopies) return hidePlot('Draw odds are unavailable because pool copy counts are incomplete.');
-  if (!copies) return hidePlot('Add cards to build a pool.');
-  const n = draws.valueAsNumber;
-  const k = threshold.valueAsNumber;
-  if (!Number.isInteger(n) || n < 0 || !Number.isInteger(k) || k < 1) {
-    return hidePlot('Enter a whole number of draws and a positive target threshold.');
-  }
-  const distribution = drawDistribution(copies, targetCount, n);
-  const chance = Math.min(1, distribution.filter(entry => entry.hits >= k).reduce((sum, entry) => sum + entry.probability, 0));
-  get('odds').textContent = prefix + ' Chance of at least ' + k + ' hit' + (k === 1 ? '' : 's') + ' in ' + n + ' draws · ' + percentage.format(chance);
-  get('odds-chart').hidden = false;
-  Plotly.react(get('odds-chart'), [{
-    type: 'bar', x: distribution.map(entry => entry.hits), y: distribution.map(entry => entry.probability),
-    marker: { color: distribution.map(entry => entry.hits >= k ? '#dc8099' : '#7c6890') },
-    hovertemplate: '%{x} hits<br>%{y:.4%}<extra></extra>'
-  }], { ...layout, xaxis: { ...layout.xaxis, title: { text: 'Target copies drawn' }, dtick: 1 },
-    yaxis: { ...layout.yaxis, tickformat: '.0%' }
+    annotations: [{ text: 'No matching cards', showarrow: false, x: .5, y: .5, xref: 'paper', yref: 'paper' }]
   }, charts);
 }
 
 function refresh() {
   const mage = mages.find(entry => entry.mage_id === get('mage').value);
   renderMage(mage);
-  pool = buildPool(spells, {
-    schools: chosen('schools'), expansions: chosen('expansions'),
-    personal: get('personal').checked, personalId: mage?.personal_spell_id,
-    forgotten: get('forgotten').checked
+  pool = filterSpells(spells, {
+    decks: chosen('decks'), expansions: chosen('expansions'), mageId: mage?.mage_id,
+    ...Object.fromEntries(effectFilters.map(id => [id, get(id).value]))
   });
   const stats = summarize(pool);
   const metrics = [
@@ -191,18 +160,17 @@ function refresh() {
     node.append(make('strong', value), make('span', label));
     return node;
   }));
-  const bySchool = Object.create(null), types = Object.create(null);
+  const byDeck = Object.create(null), types = Object.create(null);
   for (const spell of pool) {
-    bySchool[spell.school] = (bySchool[spell.school] ?? 0) + (spell.copies ?? 0);
-    for (const effect of spell.effects) {
+    byDeck[spell.deck] = (byDeck[spell.deck] ?? 0) + (spell.copies ?? 0);
+    for (const effect of spell.matchingEffects) {
       const type = effect.type || 'Unknown';
       types[type] = (types[type] ?? 0) + 1;
     }
   }
-  plotBars('school-chart', bySchool, '#dc8099');
+  plotBars('school-chart', byDeck, '#dc8099');
   plotBars('type-chart', types, '#d6ad78');
   table.clear().rows.add(pool).draw();
-  refreshOdds();
 }
 
 async function start() {
@@ -220,14 +188,22 @@ async function start() {
     });
     return { ...row, effects, copies: numeric(row.copies), instability: numeric(row.center_instability),
       title: row.spell_name || 'Unnamed spell · ' + row.spell_id,
-      school: schools.get(row.school_id) || (row.category === 'forgotten' ? 'Forgotten' : 'Personal'),
+      deckId: row.school_id || row.category,
+      deck: schools.get(row.school_id) || (row.category === 'forgotten' ? 'Forgotten spells' : 'Personal spells'),
+      character: mages.find(mage => mage.mage_id === row.mage_id)?.mage_name || '',
       expansion: expansions.get(row.expansion_id) || 'Unknown',
       types: [...new Set(effects.map(e => e.type).filter(Boolean))].join(' / ') || '—',
       elements: [...new Set(effects.map(e => e.element).filter(Boolean))].join(' / ') || '—' };
   });
   spellById = new Map(spells.map(spell => [spell.spell_id, spell]));
   const alphabetical = ([, a], [, b]) => a.localeCompare(b);
-  fillChecklist('schools', [...schools].sort(alphabetical));
+  fillChecklist('decks', [...schools, ['custom', 'Personal spells'], ['forgotten', 'Forgotten spells']].sort(alphabetical));
+  const effects = spells.flatMap(spell => spell.effects);
+  for (const filter of effectFilters) {
+    const values = [...new Set(effects.map(effect => effect[filter]).filter(value => value !== '' && value !== null))];
+    values.sort(filter === 'damage' ? (a, b) => a - b : (a, b) => a.localeCompare(b));
+    for (const value of values) get(filter).add(new Option(String(value), String(value)));
+  }
   const spellProducts = new Set(spells.map(spell => spell.expansion_id));
   fillChecklist('expansions', [...expansions].filter(([id]) => spellProducts.has(id)).sort(alphabetical));
   for (const mage of mages) get('mage').add(new Option(mage.mage_name, mage.mage_id));
@@ -236,20 +212,9 @@ async function start() {
   // Keep the headings and data in the same asset across deployments.
   get('spell-table').replaceChildren();
   table = new DataTable('#spell-table', {
-    pageLength: 10, order: [[1, 'asc']],
-    language: { search: 'Search cards', emptyTable: 'No spells in this pool' },
+    pageLength: 10, order: [[0, 'asc']],
+    language: { search: 'Search cards', emptyTable: 'No spells match these filters' },
     columns: [
-      { title: 'Odds', data: null, orderable: false, searchable: false, render: (_, type, spell) => {
-        if (type !== 'display') return '';
-        const input = make('input');
-        input.type = 'checkbox'; input.checked = targetIds.has(spell.spell_id);
-        input.setAttribute('aria-label', 'Target ' + spell.title);
-        input.addEventListener('change', () => {
-          if (input.checked) targetIds.add(spell.spell_id); else targetIds.delete(spell.spell_id);
-          refreshOdds();
-        });
-        return input;
-      }},
       { title: 'Spell', data: 'title', render: (title, type, spell) => {
         if (type !== 'display') return title;
         const button = make('button', title, 'card-link');
@@ -257,27 +222,17 @@ async function start() {
         button.addEventListener('click', () => preview(spell));
         return button;
       }},
-      ...Object.entries({ school: 'School / deck', expansion: 'Expansion', types: 'Type', elements: 'Element' })
+      ...Object.entries({ deck: 'Deck', character: 'Character', expansion: 'Expansion', types: 'Type', elements: 'Element' })
         .map(([data, title]) => ({ title, data, render: textRenderer })),
       { title: 'Base damage', ...panelColumn(effect => String(effect.damage ?? '—'), true) },
       { title: 'Targeting', ...panelColumn(targeting) },
       { title: 'Copies', data: 'copies', render: (value, type) => type === 'display' ? value ?? '—' : value ?? -1 }
     ]
   });
-  table.on('draw', () => {
-    table.rows({page: 'current'}).every(function () {
-      const checkbox = this.node().querySelector('input[type=checkbox]');
-      if (checkbox) checkbox.checked = targetIds.has(this.data().spell_id);
-    });
-  });
-  for (const id of ['schools','expansions','mage','personal','forgotten']) get(id).addEventListener('change', refresh);
-  for (const id of ['draws','threshold']) get(id).addEventListener('input', refreshOdds);
+  for (const id of ['decks', 'expansions', 'mage', ...effectFilters]) get(id).addEventListener('change', refresh);
   for (const button of document.querySelectorAll('[data-list]')) button.addEventListener('click', () => {
     for (const input of get(button.dataset.list).querySelectorAll('input')) input.checked = button.dataset.value === 'true';
     refresh();
-  });
-  get('clear-targets').addEventListener('click', () => {
-    targetIds.clear(); table.draw(false); refreshOdds();
   });
   get('card-images').addEventListener('change', event => {
     for (const file of event.target.files) {
@@ -296,10 +251,9 @@ async function start() {
     previewImageUrl = undefined;
   });
   get('reset').addEventListener('click', () => {
-    for (const id of ['schools','expansions']) for (const input of get(id).querySelectorAll('input')) input.checked = true;
-    get('mage').value = ''; get('personal').checked = true; get('forgotten').checked = false;
-    get('draws').value = 5; get('threshold').value = 1;
-    targetIds.clear(); table.search('').order([[1, 'asc']]);
+    for (const id of ['decks', 'expansions']) for (const input of get(id).querySelectorAll('input')) input.checked = true;
+    for (const id of ['mage', ...effectFilters]) get(id).value = '';
+    table.search('').order([[0, 'asc']]);
     refresh();
   });
   get('status').hidden = true;

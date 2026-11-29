@@ -11,33 +11,36 @@
 <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script defer src="https://cdn.datatables.net/2.3.5/js/dataTables.min.js"></script>
 <script defer src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>
-<script type="module" src="./app.js?v=3"></script>
+<script type="module" src="./app.js?v=4"></script>
 </head>
 <body>
-<header class="masthead"><div class="brand"><span class="sigil" aria-hidden="true">✦</span><span>Black Rose Wars <small>ANALYTICS</small></span></div><nav><a href="#overview">Overview</a><a href="#cards">Spell library</a><a href="#probability">Draw odds</a></nav></header>
+<header class="masthead"><div class="brand"><span class="sigil" aria-hidden="true">✦</span><span>Black Rose Wars <small>ANALYTICS</small></span></div><nav><a href="#overview">Overview</a><a href="#cards">Spell library</a></nav></header>
 <main>
-<section class="hero" id="overview"><div><p class="eyebrow">THE LODGE'S SPELL ARCHIVE</p><h1>Black Rose Wars<br><em>Analytics</em></h1><p>Build a spell pool, compare schools, and calculate your odds before the next draw.</p></div><div class="ornament" aria-hidden="true"><span>✦</span></div></section>
+<section class="hero" id="overview"><div><p class="eyebrow">THE LODGE'S SPELL ARCHIVE</p><h1>Black Rose Wars<br><em>Analytics</em></h1><p>Explore the spell library and compare the cards, decks, and characters of the Lodge.</p></div><div class="ornament" aria-hidden="true"><span>✦</span></div></section>
 <p id="status" role="status">Loading the spell archive…</p>
 <div class="workspace" id="workspace" hidden>
 <aside class="filters panel" aria-labelledby="filter-title">
-<div class="heading"><h2 id="filter-title">Spell pool</h2><button id="reset" class="secondary">Reset</button></div>
-<label for="mage">Playable mage</label><select id="mage"><option value="">Choose a mage</option></select><div id="mage-info" hidden></div>
-<fieldset><legend>Schools of magic</legend><div class="actions"><button type="button" class="link" data-list="schools" data-value="true">Select all</button><button type="button" class="link" data-list="schools" data-value="false">Clear</button></div><div class="checklist" id="schools"></div></fieldset>
+<div class="heading"><h2 id="filter-title">Filters</h2><button id="reset" class="secondary">Reset</button></div>
+<fieldset><legend>Deck</legend><div class="actions"><button type="button" class="link" data-list="decks" data-value="true">Select all</button><button type="button" class="link" data-list="decks" data-value="false">Clear</button></div><div class="checklist" id="decks"></div></fieldset>
+<label for="mage">Character</label><select id="mage"><option value="">All characters</option></select><div id="mage-info" hidden></div>
 <fieldset><legend>Expansions</legend><div class="actions"><button type="button" class="link" data-list="expansions" data-value="true">Select all</button><button type="button" class="link" data-list="expansions" data-value="false">Clear</button></div><div class="checklist" id="expansions"></div></fieldset>
-<label class="choice"><input type="checkbox" id="forgotten"> Include Forgotten spells</label>
-<label class="choice"><input type="checkbox" id="personal" checked> Include selected mage’s spell</label>
+<fieldset class="effect-filters"><legend>Effect filters</legend>
+<label for="damage">Base damage</label><select id="damage"><option value="">Any amount</option><option value="unlisted">Unlisted or variable</option></select>
+<label for="element">Element</label><select id="element"><option value="">Any element</option></select>
+<label for="target">Target</label><select id="target"><option value="">Any target</option></select>
+<label for="type">Spell type</label><select id="type"><option value="">Any type</option></select>
+<p class="hint">Effect filters must match the same orientation.</p>
+</fieldset>
 <div class="image-picker"><label for="card-images">Local card images</label><p class="hint" id="image-help">Choose image files named by spell ID or extraction crop ID. Images stay in this browser tab.</p><input id="card-images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-describedby="image-help"><p id="image-status" class="hint" role="status"></p></div>
 </aside>
 <div class="content">
 <div class="metrics" id="metrics" aria-live="polite"></div>
 <div class="charts">
-<section class="panel"><h2>Pool by school</h2><p class="hint">Physical copies in the current pool</p><div class="chart" id="school-chart"></div></section>
-<section class="panel"><h2>Spell types</h2><p class="hint">Counts by effect panel</p><div class="chart" id="type-chart"></div></section>
+<section class="panel"><h2>Cards by deck</h2><p class="hint">Physical copies among matching cards</p><div class="chart" id="school-chart"></div></section>
+<section class="panel"><h2>Spell types</h2><p class="hint">Counts of matching effect panels</p><div class="chart" id="type-chart"></div></section>
 </div>
-<section class="panel" id="cards"><div class="heading"><div><h2>Spell library</h2><p class="hint">Open a card for both effects. Check cards to select them for draw odds.</p></div><button id="clear-targets" class="secondary">Clear targets</button></div>
+<section class="panel" id="cards"><h2>Spell library</h2><p class="hint">Open a card to see both orientations. Text search narrows the table.</p>
 <div class="table-wrap"><table id="spell-table"></table></div></section>
-<section class="panel" id="probability"><h2>Draw odds</h2><p class="hint">Draws are without replacement. Search and pagination never change your pool.</p>
-<div class="odds-controls"><label>Draws <input type="number" id="draws" min="0" value="5"></label><label>Target copies to hit <input type="number" id="threshold" min="1" value="1"></label></div><p id="odds" aria-live="polite"></p><div class="chart" id="odds-chart"></div></section>
 </div></div>
 </main>
 <footer>Unofficial fan analytics for the original Black Rose Wars. Card visuals are original previews built from the dataset.</footer>
