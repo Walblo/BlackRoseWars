@@ -9,6 +9,8 @@ const make = (tag, value, className) => {
 };
 const chosen = id => new Set([...get(id).querySelectorAll('input:checked')].map(input => input.value));
 const targetIds = new Set();
+const localImages = new Map();
+let previewImageUrl;
 const integer = new Intl.NumberFormat();
 const percentage = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 4 });
 const charts = { responsive: true, displayModeBar: false };
@@ -62,23 +64,69 @@ function renderMage(mage) {
   if (mage.review_notes) box.append(make('div', mage.review_notes, 'hint'));
 }
 
+const panelLabel = (effect, index) => effect.label
+  ? effect.label[0].toUpperCase() + effect.label.slice(1)
+  : 'Panel ' + (index + 1);
+
+function targeting(effect) {
+  return [effect.target, effect.color && effect.color + ' room',
+    effect.range !== null ? 'Range ' + effect.range : effect.rangeSymbol && 'Range ' + effect.rangeSymbol]
+    .filter(Boolean).join(' · ') || 'Unspecified';
+}
+
+function panelColumn(value, numericSort = false) {
+  return { data: 'effects', render: (effects, type) => {
+    if (type === 'sort' || type === 'type') {
+      if (numericSort) return Math.max(-1, ...effects.map(effect => effect.damage ?? -1));
+      return effects.map(value).join(' ');
+    }
+    const lines = effects.map((effect, index) => [panelLabel(effect, index), value(effect)]);
+    if (type !== 'display') return lines.map(line => line.join(' ')).join(' ');
+    const cell = make('div', undefined, 'panel-cell');
+    for (const [label, text] of lines) {
+      const line = make('div');
+      line.append(make('span', label, 'side-label'), document.createTextNode(text));
+      cell.append(line);
+    }
+    return cell;
+  }};
+}
+
 function preview(spell) {
   get('preview-title').textContent = spell.title;
   const box = get('preview-body');
   box.replaceChildren(make('p', [spell.school, spell.expansion, spell.copies === null ? 'Copies unknown' : spell.copies + ' copies'].join(' · '), 'hint'));
+  const file = localImages.get(spell.spell_id);
+  if (file) {
+    const image = make('img', undefined, 'local-card-image');
+    previewImageUrl = URL.createObjectURL(file);
+    image.src = previewImageUrl;
+    image.alt = spell.title + ' card';
+    box.append(image);
+  }
   box.append(make('p', 'Center instability · ' + (spell.instability ?? 'Unknown')));
+  const cards = make('div', undefined, 'preview-cards');
   for (const [index, effect] of spell.effects.entries()) {
     const section = make('section', undefined, 'effect');
-    section.append(make('h3', effect.label || 'Panel ' + (index + 1)));
-    const details = [effect.type, effect.element, effect.target, effect.color && effect.color + ' room',
-      effect.range !== null ? 'Range ' + effect.range : effect.rangeSymbol && 'Range ' + effect.rangeSymbol,
-      effect.damage !== null && 'Base damage ' + effect.damage,
+    const banner = make('div', undefined, 'card-banner');
+    const sigil = make('span', index === 0 ? '✦' : '✧');
+    sigil.setAttribute('aria-hidden', 'true');
+    banner.append(sigil, make('h3', panelLabel(effect, index)));
+    section.append(banner);
+    const stats = make('dl', undefined, 'card-stats');
+    for (const [label, text] of [['Base damage', effect.damage ?? 'See effect'], ['Targeting', targeting(effect)]]) {
+      stats.append(make('dt', label), make('dd', text));
+    }
+    section.append(stats);
+    const details = [effect.type, effect.element,
       effect.instability !== null && 'Effect instability ' + effect.instability].filter(Boolean);
     if (details.length) section.append(make('p', details.join(' · '), 'hint'));
     section.append(make('p', effect.summary || 'Effect summary unavailable.'));
-    box.append(section);
+    cards.append(section);
   }
+  box.append(cards);
   if (spell.review_notes) box.append(make('p', spell.review_notes, 'hint'));
+  box.append(make('p', 'Spell ID · ' + spell.spell_id, 'hint'));
   if (spell.source_filename) box.append(make('p', spell.source_filename + (spell.source_page ? ' · page ' + spell.source_page : ''), 'hint'));
   get('preview').showModal();
 }
@@ -208,6 +256,8 @@ async function start() {
         return button;
       }},
       ...['school','expansion','types','elements'].map(data => ({ data, render: textRenderer })),
+      panelColumn(effect => String(effect.damage ?? '—'), true),
+      panelColumn(targeting),
       { data: 'copies', render: (value, type) => type === 'display' ? value ?? '—' : value ?? -1 }
     ]
   });
@@ -225,6 +275,22 @@ async function start() {
   });
   get('clear-targets').addEventListener('click', () => {
     targetIds.clear(); table.draw(false); refreshOdds();
+  });
+  get('card-images').addEventListener('change', event => {
+    for (const file of event.target.files) {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) continue;
+      const stem = file.name.replace(/\.[^.]+$/, '').toLowerCase();
+      const id = stem.startsWith('spell-') ? stem : 'spell-' + stem;
+      if (spellById.has(id)) localImages.set(id, file);
+    }
+    get('image-status').textContent = localImages.size
+      ? localImages.size + ' card images available in this tab.'
+      : 'No files matched a spell ID.';
+    event.target.value = '';
+  });
+  get('preview').addEventListener('close', () => {
+    if (previewImageUrl) URL.revokeObjectURL(previewImageUrl);
+    previewImageUrl = undefined;
   });
   get('reset').addEventListener('click', () => {
     for (const id of ['schools','expansions']) for (const input of get(id).querySelectorAll('input')) input.checked = true;

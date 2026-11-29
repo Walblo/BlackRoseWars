@@ -14,4 +14,6 @@ Mark one or more table rows as probability targets. The calculator uses the hype
 
 Mean base damage uses the available numeric effect values. The sample size appears beside the mean. Spell previews render effect summaries and available card metadata. Source PDF names in the CSVs are provenance references. Supplemental records may contain blanks where the source leaves fields unresolved.
 
+The Local card images picker can display your own PNG, JPEG or WebP files in previews. Name them by spell ID (such as `spell-004-01.png`) or by the original extraction crop ID (such as `004-01.png`). The files are read in memory from your browser and are never sent to the site.
+
 This is an unofficial fan project. The deployed CSVs omit OCR scratch fields, source crop coordinates, and school descriptions. No source PDFs or card artwork are included.

@@ -26,6 +26,7 @@
 <fieldset><legend>Expansions</legend><div class="actions"><button type="button" class="link" data-list="expansions" data-value="true">Select all</button><button type="button" class="link" data-list="expansions" data-value="false">Clear</button></div><div class="checklist" id="expansions"></div></fieldset>
 <label class="choice"><input type="checkbox" id="forgotten"> Include Forgotten spells</label>
 <label class="choice"><input type="checkbox" id="personal" checked> Include selected mage’s spell</label>
+<div class="image-picker"><label for="card-images">Local card images</label><p class="hint" id="image-help">Choose image files named by spell ID or extraction crop ID. Images stay in this browser tab.</p><input id="card-images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-describedby="image-help"><p id="image-status" class="hint" role="status"></p></div>
 </aside>
 <div class="content">
 <div class="metrics" id="metrics" aria-live="polite"></div>
@@ -34,12 +35,12 @@
 <section class="panel"><h2>Spell types</h2><p class="hint">Counts by effect panel</p><div class="chart" id="type-chart"></div></section>
 </div>
 <section class="panel" id="cards"><div class="heading"><div><h2>Spell library</h2><p class="hint">Open a card for both effects. Check cards to select them for draw odds.</p></div><button id="clear-targets" class="secondary">Clear targets</button></div>
-<div class="table-wrap"><table id="spell-table"><thead><tr><th scope="col">Target</th><th scope="col">Spell</th><th scope="col">School / deck</th><th scope="col">Expansion</th><th scope="col">Type</th><th scope="col">Element</th><th scope="col">Copies</th></tr></thead><tbody></tbody></table></div></section>
+<div class="table-wrap"><table id="spell-table"><thead><tr><th scope="col">Odds</th><th scope="col">Spell</th><th scope="col">School / deck</th><th scope="col">Expansion</th><th scope="col">Type</th><th scope="col">Element</th><th scope="col">Base damage</th><th scope="col">Targeting</th><th scope="col">Copies</th></tr></thead><tbody></tbody></table></div></section>
 <section class="panel" id="probability"><h2>Draw odds</h2><p class="hint">Draws are without replacement. Search and pagination never change your pool.</p>
 <div class="odds-controls"><label>Draws <input type="number" id="draws" min="0" value="5"></label><label>Target copies to hit <input type="number" id="threshold" min="1" value="1"></label></div><p id="odds" aria-live="polite"></p><div class="chart" id="odds-chart"></div></section>
 </div></div>
 </main>
-<footer>Unofficial fan analytics for the original Black Rose Wars. Previews use the dataset’s effect summaries.</footer>
+<footer>Unofficial fan analytics for the original Black Rose Wars. Card visuals are original previews built from the dataset.</footer>
 <dialog id="preview" aria-labelledby="preview-title"><div class="heading"><h2 id="preview-title"></h2><form method="dialog"><button class="secondary">Close</button></form></div><div id="preview-body"></div></dialog>
 <noscript>This application requires JavaScript.</noscript>
 </body></html>
