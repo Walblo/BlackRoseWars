@@ -1,0 +1,15 @@
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.svg
+.env*
+*.pem
+*.key
+pdf_extraction/
+.ocr-*/
+.pdf-deps*/
+node_modules/
+__pycache__/

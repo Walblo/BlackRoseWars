@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#131117">
+<title>Black Rose Wars Analytics</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.datatables.net/2.3.5/css/dataTables.dataTables.min.css">
+<link rel="stylesheet" href="./style.css">
+<script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script defer src="https://cdn.datatables.net/2.3.5/js/dataTables.min.js"></script>
+<script defer src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="brand"><span class="sigil" aria-hidden="true">✦</span><span>Black Rose Wars <small>ANALYTICS</small></span></div><nav><a href="#overview">Overview</a><a href="#cards">Spell library</a><a href="#probability">Draw odds</a></nav></header>
+<main>
+<section class="hero" id="overview"><div><p class="eyebrow">THE LODGE'S SPELL ARCHIVE</p><h1>Black Rose Wars<br><em>Analytics</em></h1><p>Build a spell pool, compare schools, and calculate your odds before the next draw.</p></div><div class="ornament" aria-hidden="true"><span>✦</span></div></section>
+<p id="status" role="status">Loading the spell archive…</p>
+<div class="workspace" id="workspace" hidden>
+<aside class="filters panel" aria-labelledby="filter-title">
+<div class="heading"><h2 id="filter-title">Spell pool</h2><button id="reset" class="secondary">Reset</button></div>
+<label for="mage">Playable mage</label><select id="mage"><option value="">Choose a mage</option></select><div id="mage-info" hidden></div>
+<fieldset><legend>Schools of magic</legend><div class="actions"><button type="button" class="link" data-list="schools" data-value="true">Select all</button><button type="button" class="link" data-list="schools" data-value="false">Clear</button></div><div class="checklist" id="schools"></div></fieldset>
+<fieldset><legend>Expansions</legend><div class="actions"><button type="button" class="link" data-list="expansions" data-value="true">Select all</button><button type="button" class="link" data-list="expansions" data-value="false">Clear</button></div><div class="checklist" id="expansions"></div></fieldset>
+<label class="choice"><input type="checkbox" id="forgotten"> Include Forgotten spells</label>
+<label class="choice"><input type="checkbox" id="personal" checked> Include selected mage’s spell</label>
+</aside>
+<div class="content">
+<div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="charts">
+<section class="panel"><h2>Pool by school</h2><p class="hint">Physical copies in the current pool</p><div class="chart" id="school-chart"></div></section>
+<section class="panel"><h2>Spell types</h2><p class="hint">Counts by effect panel</p><div class="chart" id="type-chart"></div></section>
+</div>
+<section class="panel" id="cards"><div class="heading"><div><h2>Spell library</h2><p class="hint">Open a card for both effects. Check cards to select them for draw odds.</p></div><button id="clear-targets" class="secondary">Clear targets</button></div>
+<div class="table-wrap"><table id="spell-table"><thead><tr><th scope="col">Target</th><th scope="col">Spell</th><th scope="col">School / deck</th><th scope="col">Expansion</th><th scope="col">Type</th><th scope="col">Element</th><th scope="col">Copies</th></tr></thead><tbody></tbody></table></div></section>
+<section class="panel" id="probability"><h2>Draw odds</h2><p class="hint">Draws are without replacement. Search and pagination never change your pool.</p>
+<div class="odds-controls"><label>Draws <input type="number" id="draws" min="0" value="5"></label><label>Target copies to hit <input type="number" id="threshold" min="1" value="1"></label></div><p id="odds" aria-live="polite"></p><div class="chart" id="odds-chart"></div></section>
+</div></div>
+</main>
+<footer>Unofficial fan analytics for the original Black Rose Wars. Previews use the dataset’s effect summaries.</footer>
+<dialog id="preview" aria-labelledby="preview-title"><div class="heading"><h2 id="preview-title"></h2><form method="dialog"><button class="secondary">Close</button></form></div><div id="preview-body"></div></dialog>
+<noscript>This application requires JavaScript.</noscript>
+</body></html>
